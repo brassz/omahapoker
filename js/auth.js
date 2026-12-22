@@ -349,6 +349,7 @@
         bacara: 'BACCARAT',
         caribbean: 'CARIBBEAN',
         ultimate: 'ULTIMATE POKER',
+        slots: 'CAÇA-NÍQUEIS',
       };
       const key = String(id || '').toLowerCase();
       return map[key] || (key ? key.toUpperCase() : '—');
@@ -446,7 +447,7 @@
 
     GAME_IDS: [
       'omaha', 'crep', 'bolaquente', 'roleta',
-      'bacbo', 'ronda', 'caipira', '21', 'trincacaipira', 'baccarat', 'caribbean', 'ultimate',
+      'bacbo', 'ronda', 'caipira', '21', 'trincacaipira', 'baccarat', 'caribbean', 'ultimate', 'slots',
     ],
 
     normalizeGameId(id) {
@@ -458,6 +459,7 @@
       if (key === 'bacara' || key === 'bakara') return 'baccarat';
       if (key === 'caribbeanstud' || key === 'caribbean-stud' || key === 'caribe') return 'caribbean';
       if (key === 'ultimate-poker' || key === 'ultimatepoker' || key === 'ultimate_poker') return 'ultimate';
+      if (key === 'cacaniqueis' || key === 'caca-niqueis' || key === 'slot' || key === 'slotmachine') return 'slots';
       return key;
     },
 

@@ -1,0 +1,596 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Fortune Tigre — NextPlay Club</title>
+<link rel="stylesheet" href="../css/theme-bacatela.css?v=11">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;min-height:100vh;padding:0;overflow-x:hidden;
+  background:radial-gradient(ellipse at 50% 20%,#2a0a0a,#120000 60%,#0a0005)}
+.app{max-width:520px;margin:0 auto;padding:10px}
+
+.top{
+  background:linear-gradient(180deg,#1a0000,#280808);border:2px solid #ff3a00;border-radius:16px;
+  padding:12px;text-align:center;
+  box-shadow:0 0 20px #ff3a0044,inset 0 0 30px #0008;position:relative;overflow:hidden
+}
+.top::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(circle at 50% 0%,#ffd70011,transparent 60%);pointer-events:none
+}
+h1{margin:0;font-size:clamp(24px,6vw,38px);color:#ffd700;
+  text-shadow:0 0 20px #ffd70088,0 2px 4px #000;font-weight:1000;letter-spacing:3px}
+h1 span{display:block;font-size:.45em;color:#ff6b35;letter-spacing:5px;font-weight:800;margin-top:2px}
+.sub{font-size:12px;color:#ff9966;margin-top:6px;font-weight:800}
+.score{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;position:relative}
+.score div{background:#0a0005;border:1px solid #ff3a0066;border-radius:10px;padding:8px}
+.score b{display:block;color:#ffd700;font-size:20px;text-shadow:0 0 12px #ffd70066}
+.score span{font-size:11px;color:#ff9966;font-weight:800}
+
+.machine{
+  margin-top:12px;position:relative;
+  background:linear-gradient(180deg,#3a0a00,#1a0000,#0d0005);
+  border:4px solid #ffd700;border-radius:24px;padding:0;
+  box-shadow:0 0 0 2px #8b4513,0 0 0 6px #1a0000,0 0 40px #ff3a0033,
+    inset 0 1px 0 #ffd70044;overflow:hidden
+}
+
+.lights{display:flex;justify-content:space-around;padding:7px 10px;
+  background:linear-gradient(180deg,#2a0800,#1a0000)}
+.lights span{
+  width:9px;height:9px;border-radius:50%;display:block;
+  animation:blink 1s ease-in-out infinite
+}
+.lights span:nth-child(3n){background:#ff3a00;box-shadow:0 0 8px #ff3a00}
+.lights span:nth-child(3n+1){background:#ffd700;box-shadow:0 0 8px #ffd700}
+.lights span:nth-child(3n+2){background:#ff0040;box-shadow:0 0 8px #ff0040}
+@keyframes blink{
+  0%,100%{opacity:.25;transform:scale(.7)}
+  50%{opacity:1;transform:scale(1.2)}
+}
+
+.machine-body{padding:12px 10px}
+
+.reel-frame{
+  display:flex;gap:0;
+  background:linear-gradient(180deg,#0d0000,#1a0505,#0d0000);
+  border:3px solid #ffd70088;border-radius:14px;overflow:hidden;position:relative;
+  box-shadow:inset 0 0 20px #000a,0 0 12px #ffd70033
+}
+.reel-col{
+  flex:1;border-right:2px solid #ffd70033;position:relative;overflow:hidden;height:276px
+}
+.reel-col:last-child{border-right:0}
+.reel-tape{position:absolute;top:0;left:0;width:100%;will-change:transform}
+.reel-tape.animating{transition:transform var(--dur) cubic-bezier(.15,.75,.25,1.03)}
+
+.sym-cell{
+  height:92px;display:flex;align-items:center;justify-content:center;
+  padding:4px;user-select:none
+}
+.sym-tile{
+  width:90%;height:80px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+  font-size:46px;line-height:1;position:relative;
+  border:2px solid #ffd70066;
+  box-shadow:0 3px 8px #0006,inset 0 1px 0 #ffffff18,inset 0 -2px 4px #00000044;
+  overflow:hidden
+}
+.sym-tile::before{
+  content:'';position:absolute;top:-30%;left:-20%;width:60%;height:60%;
+  background:radial-gradient(circle,#ffffff22,transparent 70%);
+  pointer-events:none;transform:rotate(-15deg)
+}
+.sym-tile::after{
+  content:'';position:absolute;bottom:0;left:0;right:0;height:40%;
+  background:linear-gradient(0deg,#00000033,transparent);pointer-events:none
+}
+
+.s0 .sym-tile{background:linear-gradient(135deg,#ff6b35,#cc4400);border-color:#ffa06688}
+.s1 .sym-tile{background:linear-gradient(135deg,#e63946,#991122);border-color:#ff667788}
+.s2 .sym-tile{background:linear-gradient(135deg,#ff8c00,#b35900);border-color:#ffaa3388}
+.s3 .sym-tile{background:linear-gradient(135deg,#8b0000,#cc1100);border-color:#ff444488}
+.s4 .sym-tile{background:linear-gradient(135deg,#b8860b,#8b6508);border-color:#ffd70088}
+.s5 .sym-tile{background:linear-gradient(135deg,#4a0080,#7b00cc);border-color:#bb66ff88}
+.s6 .sym-tile{
+  background:linear-gradient(135deg,#ffd700,#ff8c00,#ffd700);border-color:#ffe44d;
+  box-shadow:0 3px 12px #ffd70044,inset 0 1px 0 #ffffff44,inset 0 -2px 4px #00000044;
+  animation:tigerGlow 1.5s ease-in-out infinite
+}
+@keyframes tigerGlow{
+  0%,100%{box-shadow:0 3px 12px #ffd70044,inset 0 1px 0 #ffffff44}
+  50%{box-shadow:0 3px 20px #ffd70088,inset 0 1px 0 #ffffff66}
+}
+
+.sym-name{
+  position:absolute;bottom:2px;left:0;right:0;text-align:center;
+  font-size:8px;font-weight:900;color:#ffffffcc;letter-spacing:1px;
+  text-shadow:0 1px 2px #000;z-index:1
+}
+
+.reel-frame::before,.reel-frame::after{
+  content:'';position:absolute;left:0;right:0;height:32px;z-index:3;pointer-events:none
+}
+.reel-frame::before{top:0;background:linear-gradient(180deg,#0d0000ee,transparent)}
+.reel-frame::after{bottom:0;background:linear-gradient(0deg,#0d0000ee,transparent)}
+
+.center-line{
+  position:absolute;top:50%;left:0;right:0;height:2px;z-index:4;pointer-events:none;
+  background:#ffd700;box-shadow:0 0 8px #ffd700;opacity:.5;transform:translateY(-1px)
+}
+
+.payline-indicator{position:absolute;top:0;left:0;right:0;bottom:0;pointer-events:none;z-index:5}
+.payline-indicator .pline{
+  position:absolute;left:0;right:0;height:3px;border-radius:2px;opacity:0;transition:opacity .3s
+}
+.payline-indicator .pline.show{opacity:1;animation:lineFlash .5s ease-in-out 4}
+.pline-0{top:50%;transform:translateY(-50%);background:#ffd700;box-shadow:0 0 12px #ffd700}
+.pline-1{top:calc(92px/2);transform:translateY(-50%);background:#ff3a00;box-shadow:0 0 12px #ff3a00}
+.pline-2{top:calc(276px - 92px/2);transform:translateY(-50%);background:#ff0040;box-shadow:0 0 12px #ff0040}
+@keyframes lineFlash{0%,100%{opacity:1}50%{opacity:.2}}
+
+.winbox{
+  min-height:52px;margin:10px 0;padding:10px;
+  background:linear-gradient(180deg,#1a0000,#0d0005);border:2px solid #ffd70044;
+  border-radius:14px;text-align:center;font-weight:900;font-size:15px;color:#ff9966;
+  display:flex;align-items:center;justify-content:center;
+  transition:border-color .3s,box-shadow .3s
+}
+.winbox.won{border-color:#ffd700;box-shadow:0 0 20px #ffd70055;color:#ffd700}
+.winbox.lost{color:#885544}
+.winbox.jackpot{
+  border-color:#ff3a00;
+  box-shadow:0 0 30px #ff3a0088,0 0 60px #ffd70033;
+  color:#ffd700;animation:jackpotPulse .4s ease-in-out 6
+}
+@keyframes jackpotPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+
+.controls{
+  display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;margin-top:10px
+}
+.bet-ctrl{
+  display:flex;align-items:center;gap:6px;
+  background:linear-gradient(180deg,#1a0000,#0d0005);
+  border:1px solid #ffd70044;border-radius:12px;padding:6px 10px
+}
+.bet-ctrl label{font-size:11px;font-weight:900;color:#ff9966;white-space:nowrap}
+.bet-ctrl button{
+  width:36px;height:36px;border-radius:50%;border:2px solid #ffd700;
+  background:#1a0000;color:#ffd700;font-size:20px;font-weight:900;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0
+}
+.bet-ctrl button:active{background:#ffd70022}
+.bet-ctrl .bet-val{
+  min-width:40px;text-align:center;font-size:18px;font-weight:1000;color:#ffd700;
+  text-shadow:0 0 8px #ffd70066
+}
+
+.spin-btn{
+  height:58px;border-radius:14px;font-size:17px;font-weight:1000;letter-spacing:3px;
+  border:3px solid #ffd700;cursor:pointer;color:#1a0000;
+  background:linear-gradient(180deg,#ffd700,#ff8c00,#ffd700);
+  box-shadow:0 0 16px #ffd70055,inset 0 1px 0 #ffe44d;
+  transition:transform .1s,box-shadow .2s;text-shadow:0 1px 0 #ffe44d
+}
+.spin-btn:hover:not(:disabled){box-shadow:0 0 28px #ffd70088}
+.spin-btn:active:not(:disabled){transform:scale(.96)}
+.spin-btn:disabled{opacity:.4;cursor:not-allowed}
+
+.lever-wrap{
+  display:flex;flex-direction:column;align-items:center;cursor:pointer;
+  padding:4px 2px;user-select:none;-webkit-tap-highlight-color:transparent
+}
+.lever-shaft{
+  width:12px;height:70px;border-radius:6px;
+  background:linear-gradient(90deg,#8b4513,#cd853f,#8b4513);
+  border:1px solid #daa520;box-shadow:inset 0 0 4px #0005
+}
+.lever-ball{
+  width:36px;height:36px;border-radius:50%;
+  background:radial-gradient(circle at 38% 32%,#ff4444,#cc0000,#8b0000);
+  border:3px solid #ffd700;
+  box-shadow:0 4px 12px #0008,0 0 10px #ff000044;
+  transition:transform .35s cubic-bezier(.68,-.55,.27,1.55);
+  position:relative;z-index:1
+}
+.lever-wrap.pulled .lever-ball{transform:translateY(44px)}
+.lever-label{font-size:9px;font-weight:900;color:#ffd700;margin-top:4px;letter-spacing:1px}
+
+.paytable{
+  margin-top:12px;background:linear-gradient(180deg,#1a0000,#0d0005);
+  border:1px solid #ffd70033;border-radius:14px;padding:12px;
+  font-size:12px;font-weight:700;color:#ffccaa;line-height:1.5
+}
+.paytable b{color:#ffd700;font-size:13px}
+.paytable table{width:100%;border-collapse:collapse;margin-top:6px}
+.paytable th{font-size:10px;color:#ff9966;text-align:left;padding:5px 6px;border-bottom:1px solid #ffd70022}
+.paytable td{padding:5px 6px;border-bottom:1px solid #ffd70011}
+.paytable .pay-val{color:#ffd700;font-weight:900;text-align:right;text-shadow:0 0 6px #ffd70044}
+
+.helpBtn{width:100%;margin:0 0 10px;padding:11px;border-radius:12px;font-weight:900;cursor:pointer;
+  color:#ffd700;background:linear-gradient(135deg,#3a0a00,#1a0000);
+  border:2px solid #ffd70066;text-shadow:0 0 8px #ffd70044}
+.helpModal{display:none;position:fixed;inset:0;background:#000c;z-index:9999;padding:14px;overflow:auto}
+.helpCard{max-width:480px;margin:20px auto;background:linear-gradient(180deg,#2a0800,#1a0000);
+  color:#ffccaa;border:2px solid #ffd700;border-radius:16px;padding:16px;line-height:1.5;font-size:13px;font-weight:700}
+.helpCard h2{color:#ffd700;text-align:center;margin:0 0 10px;text-shadow:0 0 12px #ffd70066}
+.helpCard li{margin:5px 0}
+.helpCard b{color:#ff6b35}
+.closeHelp{width:100%;background:linear-gradient(180deg,#8b0000,#cc0000);color:#ffd700;
+  border:2px solid #ffd70066;border-radius:10px;padding:12px;font-weight:900;cursor:pointer;margin-top:12px}
+
+.coin-rain{position:fixed;inset:0;z-index:10000;pointer-events:none;display:none;overflow:hidden}
+.coin-rain.active{display:block}
+.coin{
+  position:absolute;width:24px;height:24px;border-radius:50%;
+  background:radial-gradient(circle at 35% 32%,#ffe066,#ffd700,#cc9900);
+  border:2px solid #b8860b;
+  box-shadow:inset 0 -2px 4px #99660088,0 2px 8px #0004;
+  animation:coinDrop var(--dur) ease-in var(--del) forwards;opacity:0
+}
+.coin::after{
+  content:'¥';position:absolute;inset:0;display:grid;place-items:center;
+  font-size:12px;font-weight:900;color:#8b6508
+}
+@keyframes coinDrop{
+  0%{transform:translateY(-50px) rotateY(0) scale(.4);opacity:0}
+  8%{transform:translateY(0) rotateY(180deg) scale(1);opacity:1}
+  85%{opacity:.9}
+  100%{transform:translateY(105vh) rotateY(1800deg) scale(.5);opacity:0}
+}
+
+.bigwin-flash{position:fixed;inset:0;z-index:9999;pointer-events:none;display:none}
+.bigwin-flash.active{display:block;animation:bwFlash .5s ease-in-out 4}
+@keyframes bwFlash{
+  0%,100%{background:transparent}
+  20%{background:#ffd70022}
+  40%{background:#ff3a0022}
+  60%{background:#ffd70033}
+  80%{background:#ff000022}
+}
+
+.sym-cell.winner .sym-tile{animation:symWin .3s ease-in-out 5}
+@keyframes symWin{
+  0%,100%{transform:scale(1);filter:brightness(1)}
+  50%{transform:scale(1.15);filter:brightness(1.6) drop-shadow(0 0 12px #ffd700)}
+}
+
+.dragon-deco{
+  position:absolute;opacity:.04;font-size:120px;pointer-events:none;z-index:0
+}
+.dragon-deco.left{top:10px;left:-10px;transform:scaleX(-1)}
+.dragon-deco.right{bottom:10px;right:-10px}
+
+@media(max-width:420px){
+  .sym-cell{height:80px}
+  .sym-tile{height:68px;font-size:38px;border-radius:10px}
+  .sym-name{font-size:7px}
+  .reel-col{height:240px}
+  .pline-0{top:50%}
+  .pline-1{top:40px}
+  .pline-2{top:calc(240px - 40px)}
+  .reel-frame::before,.reel-frame::after{height:24px}
+  .lever-shaft{height:55px}
+  .lever-ball{width:30px;height:30px}
+  .controls{gap:6px}
+  .spin-btn{height:50px;font-size:15px}
+  .bet-ctrl{padding:5px 8px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <button type="button" id="openHelp" class="helpBtn">❓ COMO JOGAR / PRÊMIOS</button>
+  <div class="top">
+    <h1>🐯 FORTUNE TIGRE <span>CAÇA-NÍQUEIS</span></h1>
+    <div class="sub" id="maxBetInfo">5 LINHAS · APOSTA 2 A 200</div>
+    <div class="score">
+      <div><b id="playerCredits">0</b><span>SALDO</span></div>
+      <div><b id="round">0</b><span>GIROS</span></div>
+    </div>
+  </div>
+
+  <div class="machine">
+    <div class="lights" id="lights"></div>
+
+    <div class="machine-body" style="position:relative">
+      <span class="dragon-deco left">🐉</span>
+      <span class="dragon-deco right">🐉</span>
+
+      <div class="reel-frame" id="reelFrame">
+        <div class="reel-col" id="reel0"><div class="reel-tape" id="tape0"></div></div>
+        <div class="reel-col" id="reel1"><div class="reel-tape" id="tape1"></div></div>
+        <div class="reel-col" id="reel2"><div class="reel-tape" id="tape2"></div></div>
+        <div class="center-line"></div>
+        <div class="payline-indicator">
+          <div class="pline pline-0" id="pl0"></div>
+          <div class="pline pline-1" id="pl1"></div>
+          <div class="pline pline-2" id="pl2"></div>
+        </div>
+      </div>
+
+      <div class="winbox" id="winbox">🐯 Puxe a alavanca ou toque GIRAR!</div>
+
+      <div class="controls">
+        <div class="bet-ctrl">
+          <label>APOSTA</label>
+          <button type="button" id="betDown">−</button>
+          <div class="bet-val" id="betVal">10</div>
+          <button type="button" id="betUp">+</button>
+        </div>
+        <button type="button" class="spin-btn" id="spinBtn">🐯 GIRAR</button>
+        <div class="lever-wrap" id="lever" role="button" tabindex="0" aria-label="Puxar alavanca">
+          <div class="lever-ball"></div>
+          <div class="lever-shaft"></div>
+          <div class="lever-label">PUXAR</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="lights" id="lights2"></div>
+  </div>
+
+  <div class="paytable">
+    <b>🏆 TABELA DE PRÊMIOS</b>
+    <table>
+      <thead><tr><th>COMBINAÇÃO</th><th class="pay-val">PRÊMIO</th></tr></thead>
+      <tbody id="payBody"></tbody>
+    </table>
+    <div style="margin-top:8px;color:#885544;font-size:11px">5 linhas: 3 horizontais + 2 diagonais. 3 iguais na mesma linha = prêmio × aposta.</div>
+  </div>
+</div>
+
+<div id="helpModal" class="helpModal"><div class="helpCard">
+<h2>🐯 FORTUNE TIGRE — REGRAS</h2>
+<ul>
+  <li>Defina sua aposta e puxe a <b>alavanca</b> ou toque <b>GIRAR</b>.</li>
+  <li>Os 3 rolos giram e param um a um, da esquerda para a direita.</li>
+  <li><b>5 linhas</b> são avaliadas: 3 horizontais + 2 diagonais.</li>
+  <li>3 símbolos iguais na mesma linha = prêmio multiplicado pela aposta.</li>
+  <li>Múltiplas linhas podem ganhar na mesma rodada!</li>
+  <li>O <b>🐯 Tigre</b> é o símbolo mais valioso — 150× a aposta!</li>
+  <li>Quanto mais raro o símbolo, maior a recompensa.</li>
+</ul>
+<button id="closeHelp" class="closeHelp" type="button">FECHAR</button>
+</div></div>
+
+<div class="coin-rain" id="coinRain"></div>
+<div class="bigwin-flash" id="bigFlash"></div>
+
+<script>
+const SYMS=[
+  {icon:'🍊',name:'LARANJA',w:30,pay:2,cls:'s0'},
+  {icon:'🧧',name:'ENVELOPE',w:25,pay:3,cls:'s1'},
+  {icon:'🏮',name:'LANTERNA',w:20,pay:5,cls:'s2'},
+  {icon:'🧨',name:'FOGOS',w:12,pay:10,cls:'s3'},
+  {icon:'💰',name:'OURO',w:8,pay:20,cls:'s4'},
+  {icon:'💎',name:'DIAMANTE',w:3,pay:50,cls:'s5'},
+  {icon:'🐯',name:'TIGRE',w:2,pay:150,cls:'s6'}
+];
+const TOTAL_W=SYMS.reduce((s,x)=>s+x.w,0);
+const PAYLINES=[
+  [[1,0],[1,1],[1,2]],
+  [[0,0],[0,1],[0,2]],
+  [[2,0],[2,1],[2,2]],
+  [[0,0],[1,1],[2,2]],
+  [[2,0],[1,1],[0,2]]
+];
+const BETS=[2,5,10,25,50,100,200];
+const SYM_H=window.innerWidth<=420?80:92;
+const ROWS=3;
+const TAPE_RAND=22;
+const $=id=>document.getElementById(id);
+function fmt(n){return Number(n||0).toLocaleString('pt-BR')}
+
+let playerCredits=0,roundCount=0,betIdx=2,spinning=false,grid=null,roundForce=null;
+
+function weightedRandom(){
+  let r=Math.random()*TOTAL_W,acc=0;
+  for(let i=0;i<SYMS.length;i++){acc+=SYMS[i].w;if(r<acc)return i}
+  return SYMS.length-1;
+}
+function randomGrid(){return Array.from({length:3},()=>Array.from({length:3},()=>weightedRandom()))}
+function checkWins(g){
+  const wins=[];
+  PAYLINES.forEach((line,idx)=>{
+    const s=line.map(([r,c])=>g[r][c]);
+    if(s[0]===s[1]&&s[1]===s[2]) wins.push({line:idx,sym:s[0],pay:SYMS[s[0]].pay});
+  });
+  return wins;
+}
+function generateGrid(force){
+  if(force==='player'){
+    for(let t=0;t<200;t++){const g=randomGrid();if(checkWins(g).length>0)return g}
+    const g=randomGrid(),s=weightedRandom();
+    PAYLINES[0].forEach(([r,c])=>{g[r][c]=s});return g;
+  }
+  if(force==='bank'){
+    for(let t=0;t<200;t++){const g=randomGrid();if(checkWins(g).length===0)return g}
+    return randomGrid();
+  }
+  return randomGrid();
+}
+
+function symHTML(idx){
+  const s=SYMS[idx];
+  return `<div class="sym-cell ${s.cls}"><div class="sym-tile"><span style="position:relative;z-index:1">${s.icon}</span><div class="sym-name">${s.name}</div></div></div>`;
+}
+function buildTape(reelIdx,targets){
+  let html='';
+  for(let i=0;i<TAPE_RAND;i++) html+=symHTML(weightedRandom());
+  for(let r=0;r<ROWS;r++) html+=symHTML(targets[r]);
+  html+=symHTML(weightedRandom());
+  return html;
+}
+function showStatic(g){
+  for(let c=0;c<3;c++){
+    const tape=$('tape'+c);
+    tape.className='reel-tape';
+    tape.style.transform='translateY(0)';
+    tape.style.removeProperty('--dur');
+    let html='';
+    for(let r=0;r<3;r++) html+=symHTML(g[r][c]);
+    tape.innerHTML=html;
+  }
+}
+
+function initLights(){
+  ['lights','lights2'].forEach(id=>{
+    const el=$(id);
+    for(let i=0;i<24;i++){
+      const s=document.createElement('span');
+      s.style.animationDelay=(i*0.08)+'s';
+      el.appendChild(s);
+    }
+  });
+}
+function initPaytable(){
+  $('payBody').innerHTML=[...SYMS].reverse().map(s=>
+    `<tr><td>${s.icon} ${s.icon} ${s.icon}  <span style="color:#ffccaa">${s.name}</span></td><td class="pay-val">${s.pay}×</td></tr>`
+  ).join('');
+}
+function updatePanel(){
+  $('playerCredits').textContent=fmt(playerCredits);
+  $('round').textContent=roundCount;
+}
+async function persist(){
+  if(window.clubWallet){
+    await clubWallet.set(playerCredits);
+    playerCredits=Number(clubWallet.credits||playerCredits);
+  }
+  updatePanel();
+}
+function clearPaylines(){for(let i=0;i<3;i++) $('pl'+i).classList.remove('show')}
+function showPaylines(wins){wins.forEach(w=>{if(w.line<3) $('pl'+w.line).classList.add('show')})}
+function highlightWinners(wins){
+  if(!grid) return;
+  wins.forEach(w=>{
+    PAYLINES[w.line].forEach(([r,c])=>{
+      const tape=$('tape'+c),el=tape.children[r];
+      if(el) el.classList.add('winner');
+    });
+  });
+}
+function spawnCoins(big){
+  const container=$('coinRain');
+  container.innerHTML='';container.classList.add('active');
+  const count=big?60:25;
+  for(let i=0;i<count;i++){
+    const coin=document.createElement('div');
+    coin.className='coin';
+    coin.style.left=(2+Math.random()*96)+'%';
+    coin.style.setProperty('--dur',(1+Math.random()*1.8)+'s');
+    coin.style.setProperty('--del',(Math.random()*(big?1:.5))+'s');
+    container.appendChild(coin);
+  }
+  setTimeout(()=>{container.classList.remove('active');container.innerHTML=''},big?5000:3000);
+}
+function bigWinFlash(){
+  const el=$('bigFlash');el.classList.add('active');
+  setTimeout(()=>el.classList.remove('active'),2500);
+}
+function animateCredits(from,to){
+  const dur=700,start=performance.now();
+  function tick(now){
+    const p=Math.min((now-start)/dur,1),ep=1-Math.pow(1-p,3);
+    $('playerCredits').textContent=fmt(Math.round(from+(to-from)*ep));
+    if(p<1) requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+
+async function doSpin(){
+  if(spinning) return;
+  if(!window.clubWallet){$('winbox').textContent='Carregando carteira...';return}
+  const bet=BETS[betIdx];
+  if(bet>playerCredits){
+    $('winbox').textContent='Saldo insuficiente!';$('winbox').className='winbox lost';return;
+  }
+  spinning=true;$('spinBtn').disabled=true;
+  clearPaylines();
+  $('winbox').textContent='🎰 Girando...';$('winbox').className='winbox';
+
+  playerCredits-=bet;await persist();
+
+  roundForce=null;
+  try{roundForce=window.clubHouse?await clubHouse.nextOutcome('slots'):null}catch(_){roundForce=null}
+  grid=generateGrid(roundForce);
+
+  const durations=[1300,1900,2500],promises=[];
+  for(let c=0;c<3;c++){
+    const targets=[grid[0][c],grid[1][c],grid[2][c]];
+    const tape=$('tape'+c);
+    tape.className='reel-tape';tape.style.transform='translateY(0)';
+    tape.innerHTML=buildTape(c,targets);
+    const endY=-TAPE_RAND*SYM_H,dur=durations[c];
+    promises.push(new Promise(resolve=>{
+      requestAnimationFrame(()=>{requestAnimationFrame(()=>{
+        tape.style.setProperty('--dur',dur+'ms');
+        tape.classList.add('animating');
+        tape.style.transform=`translateY(${endY}px)`;
+        tape.addEventListener('transitionend',function h(){tape.removeEventListener('transitionend',h);resolve()});
+      })});
+    }));
+  }
+  await Promise.all(promises);
+  showStatic(grid);
+
+  const wins=checkWins(grid);
+  roundCount++;
+
+  if(wins.length>0){
+    const totalMult=wins.reduce((s,w)=>s+w.pay,0);
+    const prize=bet*totalMult,before=playerCredits;
+    playerCredits+=prize;await persist();
+    animateCredits(before,playerCredits);
+    showPaylines(wins);highlightWinners(wins);
+    const names=wins.map(w=>`${SYMS[w.sym].icon}×3`).join(' + ');
+    $('winbox').innerHTML=`🎉 <b style="font-size:20px">${fmt(prize)}</b><br><span style="font-size:12px;color:#ffccaa">${names} · ${totalMult}× aposta</span>`;
+    $('winbox').className=totalMult>=50?'winbox jackpot':'winbox won';
+    if(totalMult>=50){bigWinFlash();spawnCoins(true)}else spawnCoins(false);
+  } else {
+    $('winbox').textContent='Nenhuma linha. Gire de novo! 🐯';$('winbox').className='winbox lost';
+  }
+  spinning=false;$('spinBtn').disabled=false;
+}
+
+$('spinBtn').onclick=doSpin;
+$('lever').onclick=()=>{
+  if(spinning) return;
+  const lv=$('lever');lv.classList.add('pulled');
+  setTimeout(()=>{lv.classList.remove('pulled');doSpin()},350);
+};
+$('betDown').onclick=()=>{if(!spinning&&betIdx>0){betIdx--;$('betVal').textContent=BETS[betIdx]}};
+$('betUp').onclick=()=>{if(!spinning&&betIdx<BETS.length-1){betIdx++;$('betVal').textContent=BETS[betIdx]}};
+
+function applyBetLimits(){
+  const max=window.clubBets?clubBets.MAX:200;
+  while(BETS[BETS.length-1]>max) BETS.pop();
+  if(betIdx>=BETS.length) betIdx=BETS.length-1;
+  $('betVal').textContent=BETS[betIdx];
+  $('maxBetInfo').textContent=`5 LINHAS · APOSTA ${BETS[0]} A ${BETS[BETS.length-1]}`;
+}
+
+initLights();initPaytable();grid=randomGrid();showStatic(grid);updatePanel();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../js/config.js?v=11"></script>
+<script src="../js/auth.js?v=29"></script>
+<script src="../js/house.js?v=4"></script>
+<script src="../js/bets.js?v=2"></script>
+<script src="../js/gate.js?v=16"></script>
+<script>
+window.clubWalletReady.then(async(w)=>{
+  if(!w||w.sealed) return;
+  playerCredits=Number(w.credits||0);
+  updatePanel();
+  if(window.clubBets){await clubBets.loadFromSettings();applyBetLimits()}
+});
+const hm=document.getElementById('helpModal'),oh=document.getElementById('openHelp'),ch=document.getElementById('closeHelp');
+if(oh&&hm) oh.onclick=()=>{hm.style.display='block'};
+if(ch&&hm) ch.onclick=()=>{hm.style.display='none'};
+if(hm) hm.addEventListener('click',(e)=>{if(e.target===hm) hm.style.display='none'});
+</script>
+</body>
+</html>
