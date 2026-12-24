@@ -489,11 +489,14 @@ async function pickOutcome(){
   let force = null;
   try { if (window.clubHouse) force = await clubHouse.nextOutcome(); } catch (_) {}
 
+  // Olha o saldo final da rodada, para valer também com aposta nos dois lados
+  const total = pendingTotal();
+  const net = o => pendingBets.reduce((a, b) => a + betReturn(b, o.winner), 0) - total;
   if (force === 'bank' && pendingBets.length){
-    const losers = pool.filter(o => pendingBets.every(b => betReturn(b, o.winner) === 0));
+    const losers = pool.filter(o => net(o) < 0);
     if (losers.length) pool = losers;
   } else if (force === 'player' && pendingBets.length){
-    const winners = pool.filter(o => pendingBets.some(b => betReturn(b, o.winner) > b.amount));
+    const winners = pool.filter(o => net(o) > 0);
     if (winners.length) pool = winners;
   }
 
@@ -605,8 +608,8 @@ async function playRound(){
       renderCredits();
       await persist();
       const profit = returned - total;
-      resultBanner.textContent = `${NAMES[outcome.winner].toUpperCase()} VENCEU! +${money(profit)}`;
-      resultBanner.className = 'result-banner win';
+      resultBanner.textContent = `${NAMES[outcome.winner].toUpperCase()} VENCEU! ${profit < 0 ? '-' : '+'}${money(Math.abs(profit))}`;
+      resultBanner.className = profit < 0 ? 'result-banner lose' : 'result-banner win';
       messageEl.innerHTML = `Jogador 1 ${outcome.ps} × Jogador 2 ${outcome.bs} • Prêmio: <strong>${money(returned)}</strong> (${notes.join(', ')})`;
     } else {
       resultBanner.textContent = `${NAMES[outcome.winner].toUpperCase()} VENCEU`;

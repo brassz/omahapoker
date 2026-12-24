@@ -167,6 +167,7 @@ function renderTeams(){
     </button>`).join('');
 }
 function chooseTeam(i){
+  if(document.getElementById('play').disabled) return; // rodada em andamento: o time não muda
   chosen=i;
   renderTeams();
   document.getElementById('status').textContent=`Você escolheu ${teams[i].name}. Agora sorteie os 3 dados.`;
@@ -203,6 +204,7 @@ async function play(){
   const bet=check.value;
   document.getElementById('bet').value=bet;
   if(credits<bet)return alert('Créditos insuficientes.');
+  const pick=chosen; // time travado no momento da aposta
 
   const btn=document.getElementById('play');
   btn.disabled=true;
@@ -220,10 +222,10 @@ async function play(){
   for(let i=0;i<3;i++) dice.push(Math.floor(Math.random()*6));
   if(force==='bank'){
     for(let i=0;i<3;i++){
-      if(dice[i]===chosen) dice[i]=(chosen+1+Math.floor(Math.random()*5))%6;
+      if(dice[i]===pick) dice[i]=(pick+1+Math.floor(Math.random()*5))%6;
     }
   }else if(force==='player'){
-    if(!dice.some(x=>x===chosen)) dice[Math.floor(Math.random()*3)]=chosen;
+    if(!dice.some(x=>x===pick)) dice[Math.floor(Math.random()*3)]=pick;
   }
 
   for(let i=0;i<3;i++)document.getElementById('die'+i).classList.add('spin');
@@ -241,23 +243,23 @@ async function play(){
     document.getElementById('die'+i).classList.remove('spin');
   }
 
-  const matches=dice.filter(x=>x===chosen).length;
+  const matches=dice.filter(x=>x===pick).length;
   let resultText='';
 
   if(matches===0){
     resultText=`Perdeu ${fmt(bet)}`;
     document.getElementById('status').textContent=
-      `A banca venceu. Nenhum dado mostrou ${teams[chosen].name}. Você perdeu ${fmt(bet)} créditos.`;
+      `A banca venceu. Nenhum dado mostrou ${teams[pick].name}. Você perdeu ${fmt(bet)} créditos.`;
   }else{
     const prize=bet*matches;
     const totalBack=bet+prize;
     credits+=totalBack;
     resultText=`+${fmt(totalBack)} (aposta ${fmt(bet)} + ${matches}x ${fmt(prize)})`;
     document.getElementById('status').textContent=
-      `Você venceu! ${teams[chosen].name} em ${matches} dado(s). Devolução ${fmt(bet)} + prêmio ${matches}x (${fmt(prize)}) = +${fmt(totalBack)} créditos.`;
+      `Você venceu! ${teams[pick].name} em ${matches} dado(s). Devolução ${fmt(bet)} + prêmio ${matches}x (${fmt(prize)}) = +${fmt(totalBack)} créditos.`;
   }
 
-  history.unshift({team:teams[chosen].name,matches,bet,result:resultText});
+  history.unshift({team:teams[pick].name,matches,bet,result:resultText});
   save();renderCredits();renderHistory();
   await persistCredits();
   btn.disabled=false;

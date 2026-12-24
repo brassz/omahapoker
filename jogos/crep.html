@@ -316,10 +316,12 @@ async function confirmSide(){
   if(!window.clubBets){status("Erro ao validar aposta. Recarregue a página.","lose");return}
   const check=clubBets.validate(raw);
   if(!check.ok){status(check.message,"lose");return}
-  pointBet=check.value;
-  $("pointBet").value=pointBet;
-  if(pointBet>playerBalance){status("O jogador não possui saldo suficiente.","lose");return}
+  const value=check.value;
+  $("pointBet").value=value;
+  if(value>playerBalance){status("O jogador não possui saldo suficiente.","lose");return}
 
+  // Só vira aposta depois de conferir o saldo: aposta recusada não pode pagar prêmio
+  pointBet=value;
   playerBalance-=pointBet;
   phase="pointPlay";
   $("pointBet").disabled=true;
@@ -471,6 +473,9 @@ async function resolveLine(naturalWin,total,winMsg,loseMsg){
 }
 async function roll(){
   if(rolling||!["comeout","canCash","betting","pointPlay"].includes(phase))return;
+  // Trava já no primeiro clique: sem isso, um clique duplo sorteava duas vezes
+  rolling=true;
+  $("roll").disabled=true;
   if(phase==="canCash"){
     /* ao jogar de novo após vitória, trava o saque até nova vitória */
     phase="comeout";
