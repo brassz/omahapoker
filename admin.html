@@ -307,7 +307,8 @@ body{margin:0;min-height:100vh}
     <section class="panel">
       <h2>★ SAQUES PIX</h2>
       <p class="cfgHelp">
-        Saques são pagos automaticamente via CajuPay. Use PAGO/RECUSAR só se o automático falhar.
+        Saques são pagos automaticamente via CajuPay, menos os de valor ou lucro alto: esses
+        esperam você tocar em APROVAR E PAGAR ou RECUSAR (devolve o saldo).
       </p>
       <div id="withdrawList"><div class="empty">Carregando saques...</div></div>
     </section>
@@ -362,6 +363,7 @@ body{margin:0;min-height:100vh}
       <h3>Manutenção — selecionar jogos</h3>
       <p class="help">Marque as salas que devem ficar fechadas. As demais continuam abertas no lobby.</p>
       <div class="maintGrid" id="maintGrid"></div>
+      <div class="msg" id="maintMsg" role="alert"></div>
       <div class="modalActs">
         <button type="button" class="all" id="maintAll">MARCAR TODOS</button>
         <button type="button" class="save" id="maintSave">SALVAR</button>
@@ -371,8 +373,8 @@ body{margin:0;min-height:100vh}
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/config.js?v=9"></script>
-  <script src="js/auth.js?v=25"></script>
+  <script src="js/config.js?v=12"></script>
+  <script src="js/auth.js?v=30"></script>
   <script>
   const $ = (id) => document.getElementById(id);
   const msg = $('msg');
@@ -545,6 +547,19 @@ body{margin:0;min-height:100vh}
     }
   }
 
+  function isHeld(w) {
+    return w.status === 'pending' && !!w.hold_reason && !w.payout_id;
+  }
+  function withdrawNote(w) {
+    if (isHeld(w)) {
+      return `<br><small style="color:var(--gold)">AGUARDA SUA APROVAÇÃO<br>${w.hold_reason === 'lucro' ? 'lucro alto' : 'valor alto'}</small>`;
+    }
+    if (w.status === 'pending' && w.payout_id) {
+      return '<br><small style="color:#889">PIX enviado, confirmando</small>';
+    }
+    return '';
+  }
+
   function renderWithdrawals() {
     const box = $('withdrawList');
     if (!withdrawals.length) {
@@ -569,12 +584,12 @@ body{margin:0;min-height:100vh}
               <td data-label="JOGADOR">${w.display_name || '—'}<br><small style="color:#889">${w.email || ''}</small></td>
               <td data-label="VALOR"><span class="credits">${fmt(w.amount)}</span></td>
               <td data-label="CHAVE PIX"><span class="pixKey">${w.pix_key || '—'}</span></td>
-              <td data-label="STATUS">${statusBadge(w.status)}</td>
+              <td data-label="STATUS">${statusBadge(w.status)}${withdrawNote(w)}</td>
               <td data-label="DATA">${fmtDate(w.created_at)}</td>
               <td data-label="AÇÕES">
                 ${w.status === 'pending' ? `
                   <div class="actions">
-                    <button type="button" class="pay" data-wact="pix">PAGAR PIX</button>
+                    <button type="button" class="pay" data-wact="pix">${isHeld(w) ? 'APROVAR E PAGAR' : 'PAGAR PIX'}</button>
                     <button type="button" class="rej" data-wact="rej">RECUSAR</button>
                   </div>
                 ` : (w.admin_note ? `<small style="color:#889">${w.admin_note}</small>` : '—')}
@@ -591,7 +606,9 @@ body{margin:0;min-height:100vh}
       withdrawals = await omahaAuth.adminListWithdrawals();
       renderWithdrawals();
       const pending = withdrawals.filter((w) => w.status === 'pending').length;
-      if (pending) setMsg(`${pending} saque(s) pendente(s) para pagar.`, 'ok');
+      const held = withdrawals.filter(isHeld).length;
+      if (held) setMsg(`${held} saque(s) aguardando sua aprovação.`, 'ok');
+      else if (pending) setMsg(`${pending} saque(s) pendente(s) para pagar.`, 'ok');
     } catch (err) {
       withdrawals = [];
       renderWithdrawals();
@@ -734,7 +751,14 @@ body{margin:0;min-height:100vh}
     `).join('');
   }
 
+  // Mensagem dentro da janela: a do topo da página fica escondida atrás dela.
+  function setMaintMsg(text, type='') {
+    $('maintMsg').textContent = text;
+    $('maintMsg').className = 'msg ' + type;
+  }
+
   function openMaintModal() {
+    setMaintMsg('');
     buildMaintGrid(omahaAuth.getMaintenanceGames(settings));
     $('maintAll').textContent = 'MARCAR TODOS';
     $('maintModal').classList.add('open');
@@ -1179,10 +1203,22 @@ body{margin:0;min-height:100vh}
   };
   $('maintSave').onclick = async () => {
     const selected = readMaintSelection();
+    const btn = $('maintSave');
+    btn.disabled = true;
+    setMaintMsg('Salvando...');
     try {
       const s = await omahaAuth.adminSetMaintenanceGames(selected);
       settings = s;
       renderMaintenance(s);
+      // O banco ignora jogos fora da lista permitida: confere o que foi salvo de verdade.
+      const saved = omahaAuth.getMaintenanceGames(s);
+      const refused = selected.filter((id) => !saved.includes(id));
+      if (refused.length) {
+        const text = `O banco não aceitou: ${refused.map((id) => omahaAuth.gameLabel(id)).join(', ')}. Essas salas continuam abertas. Rode o SQL supabase/maintenance-games.sql no Supabase.`;
+        setMaintMsg(text, 'err');
+        setMsg(text, 'err');
+        return;
+      }
       closeMaintModal();
       setMsg(
         selected.length
@@ -1194,7 +1230,11 @@ body{margin:0;min-height:100vh}
       const tip = /admin_set_maintenance|maintenance_games|schema cache/i.test(err?.message || '')
         ? ' Rode o SQL supabase/maintenance-games.sql no Supabase.'
         : '';
-      setMsg((err?.message || 'Falha ao salvar manutenção.') + tip, 'err');
+      const text = (err?.message || 'Falha ao salvar manutenção.') + tip;
+      setMaintMsg(text, 'err');
+      setMsg(text, 'err');
+    } finally {
+      btn.disabled = false;
     }
   };
 

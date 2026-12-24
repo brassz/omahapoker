@@ -43,6 +43,8 @@ export function gameLabel(id: string | null | undefined) {
     baccarat: 'BACCARAT',
     bacara: 'BACCARAT',
     caribbean: 'CARIBBEAN',
+    ultimate: 'ULTIMATE POKER',
+    slots: 'CAÇA-NÍQUEIS',
   };
   const key = normalizeGameId(id);
   return map[key] || (key ? key.toUpperCase() : '—');

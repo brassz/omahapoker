@@ -265,7 +265,7 @@ button#river{
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../js/config.js?v=5"></script>
-<script src="../js/auth.js?v=18"></script>
+<script src="../js/auth.js?v=31"></script>
 <script src="../js/house.js?v=3"></script>
 <script src="../js/bets.js?v=2"></script>
 <script>
@@ -348,11 +348,7 @@ function renderUserBar(){
 async function saveCredits(){
   if(!currentUser)return;
   try{
-    if(window.clubWallet){
-      await clubWallet.set(playerCredits);
-    }else{
-      await omahaAuth.saveCredits(currentUser.id,playerCredits);
-    }
+    await clubWallet.set(playerCredits);
     if(profile) profile.player_credits=playerCredits;
   }catch(err){
     console.error('Falha ao salvar créditos',err);
@@ -692,6 +688,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
 
   try{
     profile=await omahaAuth.ensureProfile(currentUser);
+    window.clubWallet=omahaAuth.createWallet(currentUser,profile,'omaha');
     playerCredits=Number(profile.player_credits??0);
     renderUserBar();
     if (typeof omahaAuth.checkGamesClosed === 'function') {

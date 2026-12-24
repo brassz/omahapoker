@@ -217,7 +217,7 @@ begin
 end;
 $$;
 
-revoke all on function public._send_profit_push(uuid, text, numeric) from public;
+revoke all on function public._send_profit_push(uuid, text, numeric) from public, anon, authenticated;
 
 create or replace function public.check_player_profit_alerts(p_user_id uuid)
 returns json

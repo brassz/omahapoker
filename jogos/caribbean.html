@@ -257,7 +257,15 @@ function finishRound(){
   roundForce=null;
 }
 
-$('newBtn').onclick=async()=>{
+// Ignora cliques enquanto o saldo é salvo: clique repetido cobrava ou pagava a rodada duas vezes.
+let busy=false;
+async function act(fn){
+  if(busy) return;
+  busy=true;
+  try{ await fn(); }finally{ busy=false; }
+}
+
+$('newBtn').onclick=()=>act(async()=>{
   if(state==='decision') return;
   if(!window.clubWallet){$('message').textContent='Carregando carteira...';return}
   const check=clubBets.validate($('bet').value);
@@ -283,7 +291,7 @@ $('newBtn').onclick=async()=>{
   $('foldBtn').disabled=false;
   $('newBtn').disabled=true;
   $('bankHand').textContent='';
-};
+});
 
 $('continueBtn').onclick=async()=>{
   if(state!=='decision') return;
@@ -336,10 +344,10 @@ render(false);
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../js/config.js?v=11"></script>
-<script src="../js/auth.js?v=29"></script>
+<script src="../js/auth.js?v=31"></script>
 <script src="../js/house.js?v=4"></script>
 <script src="../js/bets.js?v=2"></script>
-<script src="../js/gate.js?v=16"></script>
+<script src="../js/gate.js?v=18"></script>
 <script>
 window.clubWalletReady.then(async(w)=>{
   if(!w||w.sealed) return;

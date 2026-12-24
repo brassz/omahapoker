@@ -383,13 +383,21 @@ function render(){
   renderButtons();
 }
 
+// Ignora cliques enquanto o saldo é salvo: clique repetido cobrava ou pagava a rodada duas vezes.
+let busy=false;
+async function act(fn){
+  if(busy) return;
+  busy=true;
+  try{ await fn(); }finally{ busy=false; }
+}
+
 function renderButtons(){
   const a=$('actions');
   a.innerHTML='';
   a.className='buttons';
   const btn=(text,fn,cls='secondary')=>{
     const b=document.createElement('button');
-    b.textContent=text;b.className=cls;b.onclick=fn;a.appendChild(b);
+    b.textContent=text;b.className=cls;b.onclick=()=>act(fn);a.appendChild(b);
   };
   if(state==='idle'||state==='done'){
     a.className='buttons';
@@ -470,7 +478,7 @@ async function doPlay(mult){
   playMult=mult;
   playerCredits-=cost;
   await persist();
-  finishRound(false);
+  await finishRound(false);
 }
 
 async function finishRound(fold){
@@ -540,10 +548,10 @@ render();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../js/config.js?v=11"></script>
-<script src="../js/auth.js?v=29"></script>
+<script src="../js/auth.js?v=31"></script>
 <script src="../js/house.js?v=4"></script>
 <script src="../js/bets.js?v=2"></script>
-<script src="../js/gate.js?v=16"></script>
+<script src="../js/gate.js?v=18"></script>
 <script>
 window.clubWalletReady.then(async(w)=>{
   if(!w||w.sealed) return;

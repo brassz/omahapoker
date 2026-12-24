@@ -238,8 +238,8 @@ body{margin:0;min-height:100vh}
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/config.js?v=11"></script>
-  <script src="js/auth.js?v=29"></script>
+  <script src="js/config.js?v=12"></script>
+  <script src="js/auth.js?v=30"></script>
   <script>
   const GAMES_ALL = [
     { id: 'omaha', name: 'OMAHA5', href: 'jogos/omaha.html' },
@@ -486,7 +486,8 @@ body{margin:0;min-height:100vh}
     try {
       const s = await omahaAuth.getGameSettings();
       const list = omahaAuth.getMaintenanceGames(s);
-      const next = new Set(list);
+      // Jogos ocultos não contam no aviso do lobby.
+      const next = new Set(list.filter((id) => GAMES.some((g) => g.id === id)));
       if (!setsEqual(next, siteMaintenance) || !document.getElementById('gamesGrid')?.children.length) {
         renderGames(next);
       }
@@ -594,7 +595,7 @@ body{margin:0;min-height:100vh}
     }
     btn.disabled = true;
     try {
-      setWalletMsg('Enviando saque automático via PIX...', 'ok');
+      setWalletMsg('Enviando pedido de saque...', 'ok');
       const pay = await omahaAuth.requestAutomaticWithdrawal({ amount, pixKey: pix, document: doc });
       document.getElementById('wdAmount').value = '';
       document.getElementById('wdPix').value = '';
@@ -602,6 +603,8 @@ body{margin:0;min-height:100vh}
       resetWalletPanels();
       if (pay?.status === 'paid') {
         setWalletMsg('Saque pago automaticamente via PIX.', 'ok');
+      } else if (pay?.status === 'awaiting_approval') {
+        setWalletMsg('Pedido de saque recebido e em análise. O PIX é enviado após a aprovação.', 'ok');
       } else {
         setWalletMsg('Saque enviado. O PIX cai na chave em instantes.', 'ok');
       }

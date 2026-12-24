@@ -304,8 +304,8 @@ begin
 end;
 $$;
 
-revoke all on function public.admin_finish_manager_setup(uuid, numeric) from public;
-grant execute on function public.admin_finish_manager_setup(uuid, numeric) to authenticated, service_role;
+revoke all on function public.admin_finish_manager_setup(uuid, numeric) from public, anon, authenticated;
+grant execute on function public.admin_finish_manager_setup(uuid, numeric) to service_role;
 
 drop function if exists public.admin_list_managers();
 
@@ -853,7 +853,7 @@ begin
 end;
 $$;
 
-revoke all on function public.service_attach_consultant(uuid, uuid, numeric) from public;
+revoke all on function public.service_attach_consultant(uuid, uuid, numeric) from public, anon, authenticated;
 grant execute on function public.service_attach_consultant(uuid, uuid, numeric) to service_role;
 
 -- Lista jogadores do clube para o gerente promover (somente não-staff)

@@ -89,33 +89,13 @@
   }
 
   function makeWallet(user, profile) {
-    let writeChain = Promise.resolve();
-    const wallet = {
-      userId: user.id,
-      credits: Number(profile?.player_credits || 0),
-      sealed: false,
-      async refresh() {
-        const p = await omahaAuth.getProfile(user.id);
-        this.credits = Number(p?.player_credits || 0);
-        return this.credits;
+    const file = (location.pathname.split('/').pop() || '').replace(/\.html$/i, '');
+    const wallet = omahaAuth.createWallet(user, profile, file, {
+      onSaved(credits) {
+        const el = document.querySelector('#clubGateBar .user .saldo');
+        if (el) el.textContent = `Saldo: ${credits.toLocaleString('pt-BR')}`;
       },
-      async set(credits) {
-        this.sealed = true;
-        const next = Math.max(0, Number(credits) || 0);
-        this.credits = next;
-        const run = writeChain.then(async () => {
-          await omahaAuth.saveCredits(user.id, next);
-          const el = document.querySelector('#clubGateBar .user .saldo');
-          if (el) el.textContent = `Saldo: ${next.toLocaleString('pt-BR')}`;
-        });
-        writeChain = run.catch(() => {});
-        await run;
-        return this.credits;
-      },
-      async add(delta) {
-        return this.set(this.credits + Number(delta || 0));
-      },
-    };
+    });
     window.clubWallet = wallet;
     return wallet;
   }

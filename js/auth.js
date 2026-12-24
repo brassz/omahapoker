@@ -21,6 +21,19 @@
     throw new Error(msg);
   }
 
+  function roundMoney(value) {
+    return Math.round((Number(value) || 0) * 100) / 100;
+  }
+
+  // crypto.randomUUID só existe em https; getRandomValues funciona sempre.
+  function newOpId() {
+    const b = crypto.getRandomValues(new Uint8Array(16));
+    b[6] = (b[6] & 0x0f) | 0x40;
+    b[8] = (b[8] & 0x3f) | 0x80;
+    const h = [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
+    return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+  }
+
   window.omahaAuth = {
     client,
 
@@ -410,14 +423,73 @@
       if (error) throw error;
     },
 
-    async saveCredits(userId, playerCredits) {
-      const { error } = await client
-        .from('profiles')
-        .update({
-          player_credits: Math.max(0, Number(playerCredits) || 0),
-        })
-        .eq('id', userId);
-      if (error) throw error;
+    /**
+     * Carteira do jogo. O jogo informa o saldo que quer mostrar (set) e aqui vira uma
+     * movimentação (aposta ou prêmio) validada no servidor por wallet_apply.
+     */
+    createWallet(user, profile, gameId, { onSaved } = {}) {
+      const game = this.normalizeGameId(gameId);
+      const getProfile = (id) => this.getProfile(id);
+      const queue = [];
+      let chain = Promise.resolve();
+      let refused = false;
+
+      // Envia na ordem. Se a internet cair, a movimentação fica na fila e é reenviada com o
+      // mesmo op_id, então nunca é lançada duas vezes.
+      async function flush() {
+        while (queue.length) {
+          const op = queue[0];
+          for (let attempt = 0; ; attempt += 1) {
+            const { error } = await client.rpc('wallet_apply', {
+              p_op_id: op.id, p_game: game, p_delta: op.delta,
+            });
+            if (!error) break;
+            if (error.code === 'P0001') {
+              // Recusada pelo servidor: o saldo da tela não vale mais, recarrega o real.
+              refused = true;
+              queue.length = 0;
+              alert(`${error.message}. A sala será recarregada com o saldo atual.`);
+              location.reload();
+              throw error;
+            }
+            if (attempt >= 2) throw error;
+            await new Promise((r) => setTimeout(r, 700 * (attempt + 1)));
+          }
+          queue.shift();
+        }
+      }
+
+      function enqueue() {
+        const run = chain.then(flush);
+        chain = run.catch(() => {});
+        return run;
+      }
+
+      return {
+        userId: user.id,
+        credits: roundMoney(profile?.player_credits),
+        sealed: false,
+        async refresh() {
+          await enqueue();
+          const p = await getProfile(user.id);
+          this.credits = roundMoney(p?.player_credits);
+          return this.credits;
+        },
+        async set(credits) {
+          if (refused) throw new Error('Carteira desatualizada. Recarregue a página.');
+          this.sealed = true;
+          const next = Math.max(0, roundMoney(credits));
+          const delta = roundMoney(next - this.credits);
+          this.credits = next;
+          if (delta) queue.push({ id: newOpId(), delta });
+          await enqueue();
+          if (onSaved) onSaved(next);
+          return this.credits;
+        },
+        async add(delta) {
+          return this.set(this.credits + Number(delta || 0));
+        },
+      };
     },
 
     async recordHand(payload) {

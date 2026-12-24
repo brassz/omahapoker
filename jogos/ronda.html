@@ -190,6 +190,8 @@ function renderHistory(){
 }
 function setBet(v){document.getElementById('bet').value=clubBets.clamp(v)}
 function pick(x){
+  // Com as cartas virando, a escolha não muda mais.
+  if(document.getElementById('playBtn').disabled) return;
   picked=x;
   document.getElementById('pickA').classList.toggle('active',x==='A');
   document.getElementById('pickB').classList.toggle('active',x==='B');
@@ -364,10 +366,10 @@ renderCredits();renderHistory();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../js/config.js?v=5"></script>
-<script src="../js/auth.js?v=18"></script>
+<script src="../js/auth.js?v=31"></script>
 <script src="../js/house.js?v=3"></script>
 <script src="../js/bets.js?v=2"></script>
-<script src="../js/gate.js?v=15"></script>
+<script src="../js/gate.js?v=18"></script>
 <script>
 window.clubWalletReady.then(async(w)=>{
   if(!w)return;

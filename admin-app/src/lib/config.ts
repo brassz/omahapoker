@@ -14,6 +14,8 @@ export const GAME_IDS = [
   'trincacaipira',
   'baccarat',
   'caribbean',
+  'ultimate',
+  'slots',
 ] as const;
 
 export const PROFIT_ALERT_THRESHOLD = 600;

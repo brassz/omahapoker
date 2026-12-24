@@ -225,8 +225,8 @@ begin
 end;
 $$;
 
-revoke all on function public.admin_finish_manager_setup(uuid) from public;
-grant execute on function public.admin_finish_manager_setup(uuid) to authenticated, service_role;
+revoke all on function public.admin_finish_manager_setup(uuid) from public, anon, authenticated;
+grant execute on function public.admin_finish_manager_setup(uuid) to service_role;
 
 create or replace function public.admin_list_managers()
 returns table (

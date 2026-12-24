@@ -206,6 +206,14 @@ async function isCallerAdmin(sb) {
   return !error && !!data;
 }
 
+/**
+ * Saque que espera o admin (ver supabase/withdraw-approval.sql).
+ * Sem a coluna no banco (SQL não rodado) também segura: na dúvida, não paga sozinho.
+ */
+function needsApproval(wd) {
+  return wd.hold_reason !== null;
+}
+
 async function loadPendingWithdrawal(sb, user, withdrawalId) {
   const admin = await isCallerAdmin(sb);
   let q = serviceClient()
@@ -217,6 +225,9 @@ async function loadPendingWithdrawal(sb, user, withdrawalId) {
   if (error || !wd) return { error: json({ error: 'Saque não encontrado' }, 404) };
   if (wd.status !== 'pending') {
     return { error: json({ error: 'Saque já processado', status: wd.status }, 400) };
+  }
+  if (!admin && needsApproval(wd)) {
+    return { error: json({ error: 'Este saque está em análise. Aguarde a aprovação.' }, 403) };
   }
   return { wd };
 }
@@ -312,7 +323,7 @@ async function sendCajuPayout(wd, { refundOnFail = false } = {}) {
   });
 }
 
-/** Jogador: cria o saque e dispara o PIX automático na mesma chamada. */
+/** Jogador: cria o saque e, se não precisar de aprovação, já dispara o PIX. */
 async function requestAndPay(sb, user, body) {
   const amount = Number(body.amount);
   const pixKey = String(body.pix_key || body.pixKey || '').trim();
@@ -328,11 +339,14 @@ async function requestAndPay(sb, user, body) {
   }
   const wd = Array.isArray(wdRaw) ? wdRaw[0] : wdRaw;
   if (!wd?.id) return json({ error: 'Falha ao criar saque' }, 500);
+  if (needsApproval(wd)) {
+    return json({ status: 'awaiting_approval', withdrawal_id: wd.id });
+  }
 
   return sendCajuPayout(wd, { refundOnFail: true });
 }
 
-/** Dispara PIX de um saque já pendente (jogador dono ou admin). */
+/** Dispara PIX de um saque já pendente (admin, ou o dono se não precisar de aprovação). */
 async function createPayout(sb, user, body) {
   const withdrawalId = String(body.withdrawal_id || '');
   if (!withdrawalId) return json({ error: 'withdrawal_id obrigatório' }, 400);
